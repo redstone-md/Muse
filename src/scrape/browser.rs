@@ -13,6 +13,7 @@ use crate::error::{MuseError, Result};
 const SETTLE: Duration = Duration::from_millis(2500);
 const LOGIN_WINDOW: Duration = Duration::from_secs(15 * 60);
 const SCRIPT_TIMEOUT: Duration = Duration::from_secs(90);
+const SCRIPT_TIMED_OUT: &str = "page script timed out";
 
 /// Result of running a script on a page: the decoded value and where the page ended up
 /// (redirects to a login form show up here).
@@ -42,7 +43,18 @@ impl Chromium {
 
     /// Opens `url` in a fresh tab, waits for it to settle, evaluates `script`
     /// (which must resolve to a JSON string) and closes the tab.
+    /// A tab that dies mid-run (a site navigating itself, a renderer crash) is retried once.
     pub async fn run_script<T: DeserializeOwned>(&self, url: &str, script: &str) -> Result<ScriptRun<T>> {
+        match self.run_once(url, script).await {
+            Err(MuseError::Browser(reason)) if reason != SCRIPT_TIMED_OUT => {
+                tracing::debug!(url, %reason, "retrying page");
+                self.run_once(url, script).await
+            }
+            other => other,
+        }
+    }
+
+    async fn run_once<T: DeserializeOwned>(&self, url: &str, script: &str) -> Result<ScriptRun<T>> {
         let page = self.open(url).await?;
         let outcome = Self::evaluate(&page, script).await;
         let final_url = page.url().await.ok().flatten().unwrap_or_else(|| url.to_owned());
@@ -95,7 +107,7 @@ impl Chromium {
     async fn evaluate<T: DeserializeOwned>(page: &Page, script: &str) -> Result<T> {
         let run = tokio::time::timeout(SCRIPT_TIMEOUT, page.evaluate(script))
             .await
-            .map_err(|_| MuseError::Browser("page script timed out".into()))??;
+            .map_err(|_| MuseError::Browser(SCRIPT_TIMED_OUT.into()))??;
         let json: String = run.into_value()?;
         Ok(serde_json::from_str(&json)?)
     }
@@ -114,7 +126,12 @@ impl Chromium {
             config = config.chrome_executable(exe);
         }
         let config = config.build().map_err(MuseError::Browser)?;
-        let (browser, mut handler) = Browser::launch(config).await?;
+        let (browser, mut handler) = Browser::launch(config).await.map_err(|err| {
+            MuseError::Browser(format!(
+                "Chrome did not start on profile {}; another muse process may be using it ({err})",
+                self.profile.display()
+            ))
+        })?;
         let pump = tokio::spawn(async move { while handler.next().await.is_some() {} });
         let user_agent = browser.user_agent().await?.replace("HeadlessChrome", "Chrome");
         Ok(Live { browser, pump, user_agent })
