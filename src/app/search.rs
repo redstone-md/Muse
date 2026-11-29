@@ -107,16 +107,21 @@ impl Muse {
         items: &[Inspiration],
         pick: fn(&Finding) -> &str,
     ) -> Vec<Option<image::DynamicImage>> {
-        futures::stream::iter(items.iter().map(|item| async move {
-            let referer = item.source().profile().home;
-            match self.images.image(pick(item.finding()), referer).await {
-                Ok(img) => Some(img),
-                Err(err) => {
-                    tracing::debug!(id = %item.id(), %err, "image download failed");
-                    None
+        // Owned jobs keep the futures free of borrowed items, which keeps them `Send`.
+        let jobs: Vec<(String, SourceId, ItemId)> = items
+            .iter()
+            .map(|item| (pick(item.finding()).to_owned(), item.source(), item.id().clone()))
+            .collect();
+        futures::stream::iter(jobs)
+            .map(|(url, source, id)| async move {
+                match self.images.image(&url, source.profile().home).await {
+                    Ok(img) => Some(img),
+                    Err(err) => {
+                        tracing::debug!(%id, %err, "image download failed");
+                        None
+                    }
                 }
-            }
-        }))
+            })
         .buffered(DOWNLOADS_IN_FLIGHT)
         .collect()
         .await
