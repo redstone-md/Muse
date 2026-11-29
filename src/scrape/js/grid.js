@@ -49,11 +49,14 @@ async (spec) => {
       if (img) add(el, img);
     }
   };
+  // Single-page apps render the grid after load: give it a moment to show up.
+  for (let wait = 0; wait < 20 && !document.querySelector(spec.anchor); wait++) await sleep(400);
   let idle = 0;
   for (let round = 0; round < spec.rounds && found.size < spec.limit && idle < 3; round++) {
     const before = found.size;
     collect();
-    idle = found.size === before ? idle + 1 : 0;
+    // Rounds before the first card count as loading, not as the end of the results.
+    idle = found.size === before && found.size > 0 ? idle + 1 : 0;
     window.scrollBy(0, Math.round(window.innerHeight * 1.6));
     await sleep(spec.pause_ms);
   }
