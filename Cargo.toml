@@ -2,6 +2,9 @@
 name = "muse"
 version = "0.1.0"
 edition = "2024"
+description = "MCP server for design and concept-art references"
+license = "MIT"
+repository = "https://github.com/redstone-md/Muse"
 
 [dependencies]
 anyhow = "1.0.105"
