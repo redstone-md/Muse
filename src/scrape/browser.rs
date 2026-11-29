@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use chromiumoxide::Handler;
 use chromiumoxide::Page;
 use chromiumoxide::browser::{Browser, BrowserConfig};
 use futures::StreamExt;
@@ -24,6 +25,11 @@ pub struct ScriptRun<T> {
 
 /// One Chrome process over a persistent profile, launched lazily and shared by all
 /// site adapters. Headless for searches; headed only while the user logs in.
+///
+/// Chrome allows one process per profile, yet every MCP client session starts its own
+/// `muse serve`. So before launching, Muse attaches to a Chrome already running on the
+/// profile (found through the `DevToolsActivePort` file Chrome writes there) and leaves
+/// it open on shutdown; only the process that launched Chrome closes it.
 pub struct Chromium {
     executable: Option<PathBuf>,
     profile: PathBuf,
@@ -34,6 +40,7 @@ struct Live {
     browser: Browser,
     pump: JoinHandle<()>,
     user_agent: String,
+    owned: bool,
 }
 
 impl Chromium {
@@ -91,7 +98,10 @@ impl Chromium {
             *slot = None;
         }
         if slot.is_none() {
-            *slot = Some(self.launch(true).await?);
+            *slot = Some(match self.attach().await {
+                Some(live) => live,
+                None => self.launch(true).await?,
+            });
         }
         let Some(live) = slot.as_ref() else {
             return Err(MuseError::Browser("browser failed to start".into()));
@@ -126,22 +136,39 @@ impl Chromium {
             config = config.chrome_executable(exe);
         }
         let config = config.build().map_err(MuseError::Browser)?;
-        let (browser, mut handler) = Browser::launch(config).await.map_err(|err| {
+        let (browser, handler) = Browser::launch(config).await.map_err(|err| {
             MuseError::Browser(format!(
-                "Chrome did not start on profile {}; another muse process may be using it ({err})",
+                "Chrome did not start on profile {}; another Chrome holds it, such as an open muse login window ({err})",
                 self.profile.display()
             ))
         })?;
-        let pump = tokio::spawn(async move { while handler.next().await.is_some() {} });
-        let user_agent = browser.user_agent().await?.replace("HeadlessChrome", "Chrome");
-        Ok(Live { browser, pump, user_agent })
+        Live::start(browser, handler, true).await
+    }
+
+    /// Connects to a Chrome another muse process left running on this profile.
+    async fn attach(&self) -> Option<Live> {
+        let port_file = std::fs::read_to_string(self.profile.join("DevToolsActivePort")).ok()?;
+        let mut lines = port_file.lines().map(str::trim);
+        let (port, path) = (lines.next()?, lines.next()?);
+        let (browser, handler) = Browser::connect(format!("ws://127.0.0.1:{port}{path}")).await.ok()?;
+        tracing::debug!(port, "attached to running Chrome");
+        Live::start(browser, handler, false).await.ok()
     }
 }
 
 impl Live {
+    async fn start(browser: Browser, mut handler: Handler, owned: bool) -> Result<Self> {
+        let pump = tokio::spawn(async move { while handler.next().await.is_some() {} });
+        let user_agent = browser.user_agent().await?.replace("HeadlessChrome", "Chrome");
+        Ok(Self { browser, pump, user_agent, owned })
+    }
+
+    /// Closes Chrome if this process launched it; otherwise only disconnects.
     async fn shutdown(mut self) {
-        let _ = self.browser.close().await;
-        let _ = self.browser.wait().await;
+        if self.owned {
+            let _ = self.browser.close().await;
+            let _ = self.browser.wait().await;
+        }
         self.pump.abort();
     }
 }
