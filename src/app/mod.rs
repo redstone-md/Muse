@@ -15,7 +15,7 @@ use crate::media::ImageStore;
 use crate::scrape::{Chromium, ProjectReader, scouts};
 
 pub use gallery::{Board, Viewed};
-pub use search::{SearchReport, SheetPage};
+pub use search::SearchReport;
 
 use catalog::Catalog;
 
