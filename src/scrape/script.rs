@@ -14,6 +14,8 @@ pub struct GridSpec {
     pub pause_ms: u32,
     pub fallback: bool,
     pub limit: usize,
+    /// Drop `?tracking=...` style queries from result links.
+    pub strip_query: bool,
     /// Set when reading a single project page: every image links back to it.
     pub page_link: Option<String>,
 }

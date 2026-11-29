@@ -18,24 +18,31 @@ struct GridLayout {
     image: &'static str,
     depth: u8,
     fallback: bool,
+    strip_query: bool,
 }
 
 impl GridLayout {
     fn of(source: SourceId) -> Option<Self> {
-        let layout = |search, anchor, depth| Self { search, anchor, image: "img", depth, fallback: false };
+        let layout = |search, anchor, depth| Self { search, anchor, image: "img", depth, fallback: false, strip_query: false };
         Some(match source {
             SourceId::Pinterest => return None,
-            SourceId::Behance => layout(
-                |q| format!("https://www.behance.net/search/projects?search={}", q.encoded()),
-                "a[href*=\"/gallery/\"]",
-                4,
-            ),
+            SourceId::Behance => Self {
+                strip_query: true,
+                ..layout(
+                    |q| format!("https://www.behance.net/search/projects?search={}", q.encoded()),
+                    "a[href*=\"/gallery/\"]",
+                    4,
+                )
+            },
             SourceId::Dribbble => layout(|q| format!("https://dribbble.com/search/{}", q.encoded()), "a[href*=\"/shots/\"]", 4),
-            SourceId::ArtStation => layout(
-                |q| format!("https://www.artstation.com/search?sort_by=relevance&query={}", q.encoded()),
-                "a.gallery-grid-link",
-                0,
-            ),
+            SourceId::ArtStation => Self {
+                image: "img.gallery-grid-background-image",
+                ..layout(
+                    |q| format!("https://www.artstation.com/search?sort_by=relevance&query={}", q.encoded()),
+                    "a.gallery-grid-link",
+                    0,
+                )
+            },
             SourceId::Arena => layout(|q| format!("https://www.are.na/search/{}", q.encoded()), "a[href^=\"/block/\"]", 0),
             SourceId::Cosmos => Self {
                 image: "img[src*=\"cdn.cosmos.so\"]",
@@ -58,6 +65,7 @@ impl GridLayout {
             pause_ms: 1100,
             fallback: self.fallback,
             limit,
+            strip_query: self.strip_query,
             page_link: None,
         }
     }
@@ -147,6 +155,7 @@ impl ProjectReader {
             pause_ms: 900,
             fallback: false,
             limit,
+            strip_query: false,
             page_link: Some(page_url.to_owned()),
         };
         let run = self.chromium.run_script(page_url, &Script::grid(&spec)).await?;

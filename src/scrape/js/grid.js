@@ -18,7 +18,8 @@ async (spec) => {
   const found = new Map();
   const add = (el, img) => {
     const thumb = img.currentSrc || img.src;
-    const link = (el.href && String(el.href)) || el.closest('a')?.href || spec.page_link || null;
+    let link = (el.href && String(el.href)) || el.closest('a')?.href || spec.page_link || null;
+    if (link && spec.strip_query) link = link.split('?')[0];
     const key = spec.page_link ? thumb : (link || thumb);
     if (found.has(key)) return;
     found.set(key, {
@@ -28,13 +29,21 @@ async (spec) => {
       title: clean(img.alt || el.getAttribute('aria-label') || el.title || el.textContent || document.title),
     });
   };
+  const pick = (node) => {
+    if (node.matches(spec.image) && usable(node)) return node;
+    return [...node.querySelectorAll(spec.image)].find(usable) || null;
+  };
+  // A container holding several different cards is the grid itself, not this card.
+  const shared = (node, href) =>
+    [...node.querySelectorAll(spec.anchor)].some((a) => a.href && String(a.href) !== href);
   const collect = () => {
     for (const el of document.querySelectorAll(spec.anchor)) {
+      const href = el.href ? String(el.href) : '';
       let node = el;
       let img = null;
       for (let depth = 0; depth <= spec.depth && node && !img; depth++) {
-        img = node.matches(spec.image) ? node : node.querySelector(spec.image);
-        if (img && !usable(img)) img = null;
+        if (depth > 0 && shared(node, href)) break;
+        img = pick(node);
         if (!img) node = node.parentElement;
       }
       if (img) add(el, img);

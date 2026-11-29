@@ -9,7 +9,7 @@ pub fn full_size(source: SourceId, raw: &str) -> String {
     match source {
         SourceId::Behance => return raw.replace("/max_808_webp/", "/max_808/"),
         SourceId::ArtStation => {
-            if raw.contains("/assets/images/") {
+            if raw.contains("/assets/images/") || raw.contains("/assets/covers/") {
                 return replace_size_segment(raw, &["smaller_square", "small_square", "small", "medium"], "large");
             }
         }
