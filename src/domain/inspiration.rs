@@ -19,6 +19,7 @@ impl ItemId {
         Some(Self(raw.to_owned()))
     }
 
+    #[cfg(test)]
     pub fn as_str(&self) -> &str {
         &self.0
     }

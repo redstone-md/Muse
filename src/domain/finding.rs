@@ -13,6 +13,7 @@ pub struct Finding {
 }
 
 impl Finding {
+    #[cfg(test)]
     pub fn new(page_url: Option<String>, image_url: String, thumb_url: String, title: String) -> Self {
         Self { page_url, image_url, thumb_url, title, author: None }
     }

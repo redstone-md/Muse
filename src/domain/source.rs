@@ -121,6 +121,21 @@ impl SourceId {
     pub fn from_prefix(prefix: &str) -> Option<SourceId> {
         Self::ALL.into_iter().find(|s| s.prefix() == prefix)
     }
+
+    /// Parses a caller-supplied list; empty means [`SourceId::defaults`].
+    pub fn parse_list<S: AsRef<str>>(raw: &[S]) -> crate::error::Result<Vec<SourceId>> {
+        if raw.is_empty() {
+            return Ok(Self::defaults());
+        }
+        let mut out = Vec::new();
+        for name in raw {
+            let id: SourceId = name.as_ref().parse().map_err(crate::error::MuseError::Invalid)?;
+            if !out.contains(&id) {
+                out.push(id);
+            }
+        }
+        Ok(out)
+    }
 }
 
 impl fmt::Display for SourceId {

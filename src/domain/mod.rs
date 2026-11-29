@@ -10,4 +10,4 @@ pub use finding::Finding;
 pub use inspiration::{Inspiration, ItemId};
 pub use query::Query;
 pub use scout::Scout;
-pub use source::{SourceId, SourceProfile};
+pub use source::SourceId;
