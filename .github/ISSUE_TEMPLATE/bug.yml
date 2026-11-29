@@ -1,0 +1,22 @@
+name: Bug
+description: Something else is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Run with `MUSE_LOG=muse=debug` and paste stderr.
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Muse 0.1.0, Windows 11, Chrome 131, Claude Code
