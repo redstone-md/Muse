@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1
+
+- Grid sites search without filler terms ("concept art", "references", "inspiration"...),
+  which pulled Behance, Dribbble and Are.na toward unrelated projects
+- Promoted Dribbble shots no longer show up in results
+- Single-page grids (ArtStation) get time to render instead of returning nothing
+- A tab that dies mid-run is retried once
+- A busy Chrome profile gets a clear error instead of a websocket message
+- Search reports which sites answered with no matches
+
 ## 0.1.0
 
 First release.
