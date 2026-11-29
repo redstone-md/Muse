@@ -27,6 +27,8 @@ pub struct SheetPage {
 pub struct SearchReport {
     pub items: Vec<Inspiration>,
     pub failures: Vec<(SourceId, MuseError)>,
+    /// Sites that answered but had nothing for this query.
+    pub empty: Vec<SourceId>,
     pub sheets: Vec<SheetPage>,
 }
 
@@ -49,15 +51,17 @@ impl Muse {
 
         let mut lanes = Vec::new();
         let mut failures = Vec::new();
+        let mut empty = Vec::new();
         for (source, run) in runs {
             match run {
+                Ok(found) if found.is_empty() => empty.push(source),
                 Ok(found) => lanes.push((source, found)),
                 Err(err) => failures.push((source, err)),
             }
         }
         let items = self.admit_interleaved(lanes);
         let sheets = if sheets { self.sheets(&items, query.as_str()).await? } else { Vec::new() };
-        Ok(SearchReport { items, failures, sheets })
+        Ok(SearchReport { items, failures, empty, sheets })
     }
 
     /// Opens one item's page and catalogs every large image on it.
@@ -71,7 +75,7 @@ impl Muse {
         let found = self.reader.read(parent.source(), &page, limit.clamp(1, MAX_PER_SOURCE)).await?;
         let items = self.admit_interleaved(vec![(parent.source(), found)]);
         let sheets = self.sheets(&items, &format!("{id}-project")).await?;
-        Ok((parent, SearchReport { items, failures: Vec::new(), sheets }))
+        Ok((parent, SearchReport { items, failures: Vec::new(), empty: Vec::new(), sheets }))
     }
 
     fn admit_interleaved(&self, mut lanes: Vec<(SourceId, Vec<Finding>)>) -> Vec<Inspiration> {

@@ -13,6 +13,10 @@ impl Text {
         for (source, err) in &report.failures {
             let _ = writeln!(out, "  ! {source}: {err}");
         }
+        if !report.empty.is_empty() {
+            let names: Vec<String> = report.empty.iter().map(ToString::to_string).collect();
+            let _ = writeln!(out, "  - no matches on {}", names.join(", "));
+        }
         for sheet in &report.sheets {
             let last = sheet.first + sheet.ids.len() - 1;
             let _ = writeln!(out, "sheet tiles {}-{last}: {}", sheet.first, sheet.path.display());
