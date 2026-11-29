@@ -13,11 +13,7 @@ pub struct Paths {
 
 impl Paths {
     pub fn under(home: &Path) -> Result<Self> {
-        let paths = Self {
-            profile: home.join("profile"),
-            cache: home.join("cache"),
-            boards: home.join("boards"),
-        };
+        let paths = Self { profile: home.join("profile"), cache: home.join("cache"), boards: home.join("boards") };
         for dir in [&paths.profile, &paths.cache, &paths.boards] {
             std::fs::create_dir_all(dir)?;
         }

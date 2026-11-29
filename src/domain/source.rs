@@ -27,15 +27,8 @@ pub struct SourceProfile {
 }
 
 impl SourceId {
-    pub const ALL: [SourceId; 7] = [
-        Self::Pinterest,
-        Self::Behance,
-        Self::Dribbble,
-        Self::ArtStation,
-        Self::Arena,
-        Self::Cosmos,
-        Self::Savee,
-    ];
+    pub const ALL: [SourceId; 7] =
+        [Self::Pinterest, Self::Behance, Self::Dribbble, Self::ArtStation, Self::Arena, Self::Cosmos, Self::Savee];
 
     pub const fn profile(self) -> SourceProfile {
         match self {
@@ -148,11 +141,7 @@ impl FromStr for SourceId {
     type Err = String;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        let norm: String = raw
-            .chars()
-            .filter(|c| c.is_ascii_alphanumeric())
-            .map(|c| c.to_ascii_lowercase())
-            .collect();
+        let norm: String = raw.chars().filter(|c| c.is_ascii_alphanumeric()).map(|c| c.to_ascii_lowercase()).collect();
         Self::ALL
             .into_iter()
             .find(|s| {

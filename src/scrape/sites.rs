@@ -23,7 +23,8 @@ struct GridLayout {
 
 impl GridLayout {
     fn of(source: SourceId) -> Option<Self> {
-        let layout = |search, anchor, depth| Self { search, anchor, image: "img", depth, fallback: false, strip_query: false };
+        let layout =
+            |search, anchor, depth| Self { search, anchor, image: "img", depth, fallback: false, strip_query: false };
         Some(match source {
             SourceId::Pinterest => return None,
             SourceId::Behance => Self {
@@ -34,7 +35,9 @@ impl GridLayout {
                     4,
                 )
             },
-            SourceId::Dribbble => layout(|q| format!("https://dribbble.com/search/{}", q.encoded()), "a[href*=\"/shots/\"]", 4),
+            SourceId::Dribbble => {
+                layout(|q| format!("https://dribbble.com/search/{}", q.encoded()), "a[href*=\"/shots/\"]", 4)
+            }
             SourceId::ArtStation => Self {
                 image: "img.gallery-grid-background-image",
                 ..layout(
@@ -43,7 +46,9 @@ impl GridLayout {
                     0,
                 )
             },
-            SourceId::Arena => layout(|q| format!("https://www.are.na/search/{}", q.encoded()), "a[href^=\"/block/\"]", 0),
+            SourceId::Arena => {
+                layout(|q| format!("https://www.are.na/search/{}", q.encoded()), "a[href^=\"/block/\"]", 0)
+            }
             SourceId::Cosmos => Self {
                 image: "img[src*=\"cdn.cosmos.so\"]",
                 ..layout(|q| format!("https://www.cosmos.so/search/elements/{}", q.encoded()), "button, a", 0)

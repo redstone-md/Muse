@@ -6,7 +6,8 @@ use image::DynamicImage;
 use crate::error::{MuseError, Result};
 
 const MAX_BYTES: usize = 30 * 1024 * 1024;
-const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+const USER_AGENT: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
 /// Downloads images once and keeps the raw bytes on disk, keyed by URL hash.
 pub struct ImageStore {
@@ -18,10 +19,7 @@ impl ImageStore {
     pub fn new(cache: &Path) -> Result<Self> {
         let dir = cache.join("images");
         std::fs::create_dir_all(&dir)?;
-        let http = reqwest::Client::builder()
-            .user_agent(USER_AGENT)
-            .timeout(Duration::from_secs(25))
-            .build()?;
+        let http = reqwest::Client::builder().user_agent(USER_AGENT).timeout(Duration::from_secs(25)).build()?;
         Ok(Self { http, dir })
     }
 

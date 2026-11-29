@@ -74,7 +74,8 @@ impl Muse {
 
     async fn download_full(&self, items: &[Inspiration]) -> Vec<Option<DynamicImage>> {
         let full = self.download(items, |f| f.image_url()).await;
-        let missing: Vec<_> = items.iter().zip(&full).filter(|(_, img)| img.is_none()).map(|(i, _)| i.clone()).collect();
+        let missing: Vec<_> =
+            items.iter().zip(&full).filter(|(_, img)| img.is_none()).map(|(i, _)| i.clone()).collect();
         let mut thumbs = self.download(&missing, |f| f.thumb_url()).await.into_iter();
         full.into_iter().map(|img| img.or_else(|| thumbs.next().flatten())).collect()
     }

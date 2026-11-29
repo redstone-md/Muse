@@ -33,7 +33,13 @@ pub struct SearchReport {
 impl Muse {
     /// Searches the chosen sites in parallel, interleaves their results so no site
     /// dominates the top, and renders numbered contact sheets of the thumbnails.
-    pub async fn search(&self, query: &Query, sources: &[SourceId], per_source: usize, sheets: bool) -> Result<SearchReport> {
+    pub async fn search(
+        &self,
+        query: &Query,
+        sources: &[SourceId],
+        per_source: usize,
+        sheets: bool,
+    ) -> Result<SearchReport> {
         let limit = per_source.clamp(1, MAX_PER_SOURCE);
         let chosen: Vec<_> = self.scouts.iter().filter(|s| sources.contains(&s.source())).collect();
         if chosen.is_empty() {
@@ -108,10 +114,8 @@ impl Muse {
         pick: fn(&Finding) -> &str,
     ) -> Vec<Option<image::DynamicImage>> {
         // Owned jobs keep the futures free of borrowed items, which keeps them `Send`.
-        let jobs: Vec<(String, SourceId, ItemId)> = items
-            .iter()
-            .map(|item| (pick(item.finding()).to_owned(), item.source(), item.id().clone()))
-            .collect();
+        let jobs: Vec<(String, SourceId, ItemId)> =
+            items.iter().map(|item| (pick(item.finding()).to_owned(), item.source(), item.id().clone())).collect();
         futures::stream::iter(jobs)
             .map(|(url, source, id)| async move {
                 match self.images.image(&url, source.profile().home).await {
@@ -122,8 +126,8 @@ impl Muse {
                     }
                 }
             })
-        .buffered(DOWNLOADS_IN_FLIGHT)
-        .collect()
-        .await
+            .buffered(DOWNLOADS_IN_FLIGHT)
+            .collect()
+            .await
     }
 }

@@ -76,7 +76,9 @@ impl MuseServer {
         Self { muse }
     }
 
-    #[tool(description = "Search inspiration sites in parallel. Returns a numbered list with ids and contact sheet images whose tile numbers match the list.")]
+    #[tool(
+        description = "Search inspiration sites in parallel. Returns a numbered list with ids and contact sheet images whose tile numbers match the list."
+    )]
     async fn search(&self, Parameters(args): Parameters<SearchArgs>) -> Result<CallToolResult, ErrorData> {
         let query = Query::parse(&args.query).map_err(fault)?;
         let sources = SourceId::parse_list(&args.sources).map_err(fault)?;
@@ -85,13 +87,17 @@ impl MuseServer {
         Ok(with_sheets(Text::search(&format!("\"{}\"", query.as_str()), &report), &report))
     }
 
-    #[tool(description = "Open a result's page (a Behance project, ArtStation artwork, Dribbble shot...) and collect all its images as new ids with a contact sheet.")]
+    #[tool(
+        description = "Open a result's page (a Behance project, ArtStation artwork, Dribbble shot...) and collect all its images as new ids with a contact sheet."
+    )]
     async fn expand(&self, Parameters(args): Parameters<ExpandArgs>) -> Result<CallToolResult, ErrorData> {
         let (parent, report) = self.muse.expand(&args.id, args.limit.unwrap_or(DEFAULT_EXPAND)).await.map_err(fault)?;
         Ok(with_sheets(Text::expanded(&parent, &report), &report))
     }
 
-    #[tool(description = "Look at up to 6 results at full resolution to study detail, rendering, palette and typography.")]
+    #[tool(
+        description = "Look at up to 6 results at full resolution to study detail, rendering, palette and typography."
+    )]
     async fn view(&self, Parameters(args): Parameters<ViewArgs>) -> Result<CallToolResult, ErrorData> {
         let views = self.muse.view(&args.ids).await.map_err(fault)?;
         let mut content = vec![ContentBlock::text(Text::viewed(&views))];
@@ -99,13 +105,17 @@ impl MuseServer {
         Ok(CallToolResult::success(content))
     }
 
-    #[tool(description = "Save chosen ids as a moodboard folder (board.jpg grid, board.md with links and credits, full-size images). Returns the board image.")]
+    #[tool(
+        description = "Save chosen ids as a moodboard folder (board.jpg grid, board.md with links and credits, full-size images). Returns the board image."
+    )]
     async fn board(&self, Parameters(args): Parameters<BoardArgs>) -> Result<CallToolResult, ErrorData> {
         let board = self.muse.board(&args.name, &args.ids, args.notes.as_deref()).await.map_err(fault)?;
         Ok(CallToolResult::success(vec![ContentBlock::text(Text::board(&board)), image(&board.sheet)]))
     }
 
-    #[tool(description = "Open a visible browser window on a site's login page using Muse's own profile. The user signs in and closes the window; the call returns then.")]
+    #[tool(
+        description = "Open a visible browser window on a site's login page using Muse's own profile. The user signs in and closes the window; the call returns then."
+    )]
     async fn login(&self, Parameters(args): Parameters<LoginArgs>) -> Result<CallToolResult, ErrorData> {
         let source: SourceId = args.source.parse().map_err(|e: String| fault(MuseError::Invalid(e)))?;
         self.muse.login(source).await.map_err(fault)?;
@@ -121,7 +131,8 @@ impl MuseServer {
 #[tool_handler]
 impl ServerHandler for MuseServer {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(INSTRUCTIONS)
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_instructions(INSTRUCTIONS)
             .with_server_info(Implementation::new("muse", env!("CARGO_PKG_VERSION")))
     }
 }

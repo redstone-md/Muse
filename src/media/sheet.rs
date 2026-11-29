@@ -38,7 +38,12 @@ impl ContactSheet {
             let y = GAP + row * (self.cell + GAP);
             match tile {
                 Some(img) => self.place(&mut canvas, img, x, y),
-                None => imageops::replace(&mut canvas, &RgbImage::from_pixel(self.cell, self.cell, MISSING), x.into(), y.into()),
+                None => imageops::replace(
+                    &mut canvas,
+                    &RgbImage::from_pixel(self.cell, self.cell, MISSING),
+                    x.into(),
+                    y.into(),
+                ),
             }
             self.badge.draw(&mut canvas, x + 4, y + 4, first_number + i);
         }

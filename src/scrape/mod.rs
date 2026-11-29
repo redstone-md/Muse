@@ -6,4 +6,4 @@ mod script;
 mod sites;
 
 pub use browser::Chromium;
-pub use sites::{scouts, ProjectReader};
+pub use sites::{ProjectReader, scouts};

@@ -56,7 +56,10 @@ mod tests {
     #[test]
     fn upgrades_known_cdns() {
         assert_eq!(
-            full_size(SourceId::ArtStation, "https://cdna.artstation.com/p/assets/images/images/085/683/878/smaller_square/a.jpg?1"),
+            full_size(
+                SourceId::ArtStation,
+                "https://cdna.artstation.com/p/assets/images/images/085/683/878/smaller_square/a.jpg?1"
+            ),
             "https://cdna.artstation.com/p/assets/images/images/085/683/878/large/a.jpg?1"
         );
         assert_eq!(
