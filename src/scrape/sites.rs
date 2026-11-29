@@ -35,8 +35,9 @@ impl GridLayout {
                     4,
                 )
             },
+            // Promoted shots link with absolute URLs; organic results are relative.
             SourceId::Dribbble => {
-                layout(|q| format!("https://dribbble.com/search/{}", q.encoded()), "a[href*=\"/shots/\"]", 4)
+                layout(|q| format!("https://dribbble.com/search/{}", q.encoded()), "a[href^=\"/shots/\"]", 4)
             }
             SourceId::ArtStation => Self {
                 image: "img.gallery-grid-background-image",
@@ -99,7 +100,8 @@ impl Scout for GridSite {
 
     fn search<'a>(&'a self, query: &'a Query, limit: usize) -> BoxFuture<'a, Result<Vec<Finding>>> {
         Box::pin(async move {
-            let url = (self.layout.search)(query);
+            // Grid sites rank by loose keyword overlap and drift on filler words.
+            let url = (self.layout.search)(&query.essential());
             let run = self.chromium.run_script(&url, &Script::grid(&self.layout.spec(limit))).await?;
             finish(self.source, run)
         })
