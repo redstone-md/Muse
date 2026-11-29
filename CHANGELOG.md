@@ -2,6 +2,8 @@
 
 ## 0.1.1
 
+- Several muse processes (one per MCP client session) now share one Chrome per profile
+  instead of breaking each other's tabs
 - Grid sites search without filler terms ("concept art", "references", "inspiration"...),
   which pulled Behance, Dribbble and Are.na toward unrelated projects
 - Promoted Dribbble shots no longer show up in results
